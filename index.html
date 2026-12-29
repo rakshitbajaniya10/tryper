@@ -36,6 +36,8 @@ main{max-width:1100px}h1{font-size:28px}.stats div{padding:6px}.stats b{font-siz
 .qc button.right{border-color:var(--green);background:#4ade9b26}.qc button.right b{background:var(--green);color:#06210f}
 .qc button.wrong{border-color:var(--gold);background:#ffc85726}.qc button.wrong b{background:var(--gold);color:#2b1d00}
 .qc p{margin:12px 0 0;font-weight:600}
+[hidden]{display:none!important}
+.cards{display:grid;gap:8px;width:100%;max-height:300px;overflow-y:auto}.cards button{text-align:left}
 </style></head><body><main>
 <h1>TRYPER</h1>
 <aside id="side">
@@ -47,14 +49,14 @@ main{max-width:1100px}h1{font-size:28px}.stats div{padding:6px}.stats b{font-siz
 <details id="menu" open><summary>Show or hide options</summary>
 <div class="row"><button id="tabD">Daily practice</button><button id="tabO">Select News</button><button id="tabB">Books</button></div>
 <div class="row" id="daily"></div>
-<div class="row" id="own" hidden><select id="topic" aria-label="Section"></select><select id="len" aria-label="Length"><option value="1">About 100 words</option><option value="2">About 200 words</option><option value="3">About 300 words</option></select></div>
-<div id="books" hidden><div class="row"><input id="q" placeholder="Book or author" aria-label="Search books"><button id="find">Search</button><label class="m">or open your own .txt book <input type="file" id="file" accept=".txt"></label></div><div class="row" id="results"></div><div class="row" id="pager" hidden><button id="prev">Previous paragraph</button><button id="next">Next paragraph</button></div></div>
+<div id="own" hidden><div class="row" id="chips"></div><div class="row" id="limits"></div><div class="cards" id="list"></div></div>
+<div id="books" hidden><div class="row"><input id="q" placeholder="Book or author" aria-label="Search books"><button id="find">Search</button><label class="m">or open your own PDF or .txt book <input type="file" id="file" accept=".txt,.pdf"></label></div><div class="row" id="results"></div><div class="row" id="pager" hidden><button id="prev">Previous paragraph</button><button id="next">Next paragraph</button></div></div>
 </details>
 <p id="msg" class="m" role="status">Loading today's news…</p>
 <article id="story" hidden>
 <div id="win"><div id="text"></div></div>
 <textarea id="in" aria-label="Type the passage here" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
-<p class="m">Scroll to read ahead. Tap the passage to type. <span id="src"></span> Summaries are AI-written from headlines, so verify facts.</p>
+<p class="m">Scroll to read ahead. Tap the passage to type. <span id="src"></span> Summaries are AI-written from full articles, so verify facts.</p>
 <div id="quiz"></div></article>
 </main>
 <script>
@@ -110,43 +112,54 @@ $('in').value=t.slice(0,pos);follow();const s=stats();
 if(pos===t.length){clearInterval(timer);runs=[...runs,s].slice(-50);try{localStorage.setItem('tryper',JSON.stringify(runs))}catch(e){}progress();if(view==='B'&&book.at<book.parts.length-1){const done=cur;setTimeout(()=>{if(view==='B'&&cur===done)step(1)},800)}else{$('in').blur();ask()}}});
 $('in').addEventListener('paste',e=>e.preventDefault());
 $('win').onclick=()=>{$('in').focus({preventScroll:true});follow()};
-function ask(){if(!cur.quiz.length)return;const el=(t,text,c)=>{const e=document.createElement(t);if(text)e.textContent=text;if(c)e.className=c;return e};
-let score=0,left=cur.quiz.length;const total=el('p','','quiz-title');
-$('quiz').replaceChildren(el('div','Quick recall','quiz-title'),...cur.quiz.map((q,n)=>{const card=el('div','','qc'),h=el('h3'),out=el('p');out.setAttribute('role','status');
-h.append(el('small',`Question ${n+1} of ${cur.quiz.length}`),q.q);
-const opts=q.options.map((x,i)=>{const b=el('button');b.append(el('b','ABCD'[i]),el('span',x));b.onclick=()=>{const ok=i===q.answer;opts.forEach(o=>o.disabled=true);opts[q.answer].className='right';if(!ok)b.className='wrong';else score++;
-out.textContent=ok?'✓ Correct':'Not quite. The correct answer is marked in green.';out.style.color=ok?'var(--green)':'var(--gold)';if(!--left)total.textContent=`You remembered ${score} of ${cur.quiz.length}`};return b});
-card.append(h,...opts,out);return card}),total);$('quiz').scrollIntoView({behavior:'smooth',block:'nearest'})}
-let view='D',book=null;
-function tab(v){$('menu').open=true;view=v;clearInterval(timer);$('story').hidden=true;$('msg').textContent='';
+let view='D',book=null,queue=[],qi=0,words=1,topic=null,limit=0;
+const button=(label,fn,on)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(on)b.className='on';return b};
+function story(){const s=queue[qi];open({label:`${qi+1} of ${queue.length}: ${s.headline}`,paragraphs:s.paragraphs,links:s.link?[s.link]:[],quiz:[s.quiz]},words);$('menu').open=false;$('in').focus({preventScroll:true})}
+function begin(items,i,w){queue=items;qi=i;words=w;story()}
+function choose(){if(!news)return;const t=news.topics.find(x=>x.name===topic);
+$('chips').replaceChildren(...news.topics.map(x=>button(x.name,()=>{topic=x.name;limit=0;$('story').hidden=true;choose()},x.name===topic)));
+$('limits').replaceChildren(...(t?['Word limit:',...[1,2,3].map(n=>button(n*100+' words',()=>{limit=n;$('story').hidden=true;choose()},n===limit))]:['Step 1: choose a topic.']));
+$('list').replaceChildren(...(t&&limit?t.stories.map((s,i)=>button(`${i+1}. ${s.headline}`,()=>begin(t.stories,i,limit))):[]))}
+function daily(){const three=['India','Markets','Geopolitics'].map(n=>news.topics.find(t=>t.name===n)).filter(Boolean).map(t=>t.stories[0]);
+$('daily').replaceChildren(...three.map((s,i)=>button(s.headline,()=>begin(three,i,1))))}
+function tab(v){view=v;clearInterval(timer);$('menu').open=true;$('story').hidden=true;$('msg').textContent='';
 $('daily').hidden=v!=='D';$('own').hidden=v!=='O';$('books').hidden=v!=='B';['D','O','B'].forEach(k=>$('tab'+k).className=k===v?'on':'');
 if(v==='B'){if(book)para();return}if(!news){$('msg').textContent="Today's news isn't ready.";return}
-if(v==='O')pick();else $('daily').firstChild.click()}
-const pick=()=>open(news.sections[$('topic').value],+$('len').value);
-$('tabD').onclick=()=>tab('D');$('tabO').onclick=()=>tab('O');$('tabB').onclick=()=>tab('B');$('topic').onchange=$('len').onchange=pick;
-const wiki=async p=>(await fetch('https://en.wikisource.org/w/api.php?format=json&origin=*&'+new URLSearchParams(p))).json();
-const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b};
+if(v==='O')choose();else{daily();$('daily').firstChild.click()}}
+$('tabD').onclick=()=>tab('D');$('tabO').onclick=()=>tab('O');$('tabB').onclick=()=>tab('B');
+function ask(){const q=cur.quiz[0];if(!q)return;const el=(t,text,c)=>{const e=document.createElement(t);if(text)e.textContent=text;if(c)e.className=c;return e};
+const card=el('div','','qc'),out=el('p'),asked=cur;out.setAttribute('role','status');
+const opts=q.options.map((x,i)=>{const b=el('button');b.append(el('b','ABCD'[i]),el('span',x));b.onclick=()=>{
+if(i!==q.answer){b.className='wrong';b.disabled=true;out.textContent='Not quite. Try again.';out.style.color='var(--gold)';return}
+opts.forEach(o=>o.disabled=true);b.className='right';out.style.color='var(--green)';const more=qi<queue.length-1;
+out.textContent=more?'✓ Correct. Next story coming up.':'✓ Correct. You have finished this set.';
+if(more)setTimeout(()=>{if(cur===asked&&!$('story').hidden){qi++;story()}},1500)};return b});
+card.append(el('h3',q.q),...opts,out);$('quiz').replaceChildren(el('div','Quick recall','quiz-title'),card);$('quiz').scrollIntoView?.({behavior:'smooth',block:'nearest'})}
 function load(title,list){const parts=list.map(clean).filter(p=>p.length>60);if(!parts.length)return false;
 let at=0;try{at=+localStorage.getItem('tryper-book:'+title)||0}catch(e){}book={title,parts,at:Math.min(at,parts.length-1)};para();return true}
 function para(){$('pager').hidden=false;try{localStorage.setItem('tryper-book:'+book.title,book.at)}catch(e){}
 open({paragraphs:[book.parts[book.at]],links:[],label:`${book.title}, paragraph ${book.at+1} of ${book.parts.length}`},1)}
 const step=d=>{if(!book)return;book.at=Math.max(0,Math.min(book.parts.length-1,book.at+d));para()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-async function openPage(title){$('msg').textContent='Loading…';try{const j=await wiki({action:'parse',page:title,prop:'text',redirects:1});
-const doc=new DOMParser().parseFromString(j.parse.text['*'],'text/html');doc.querySelectorAll('sup,style,.pagenum,.ws-noexport,table').forEach(e=>e.remove());
-const chapters=[...new Set([...doc.querySelectorAll('a[title]')].map(a=>a.title).filter(t=>t.startsWith(j.parse.title+'/')&&!t.includes('#')))];
-$('results').replaceChildren(...chapters.map(t=>button(t.slice(j.parse.title.length+1),()=>openPage(t))));
-if(!load(j.parse.title,[...doc.querySelectorAll('p')].map(p=>p.textContent)))$('msg').textContent=chapters.length?'Choose a chapter.':'No readable text on this page. Try another result.'}
-catch(e){$('msg').textContent="Couldn't load that page. Check your connection and try again."}}
-async function search(){const q=$('q').value.trim();if(!q)return;$('msg').textContent='Searching…';
-try{const j=await wiki({action:'query',list:'search',srsearch:q,srlimit:8});const hits=j.query.search;
-$('results').replaceChildren(...hits.map(h=>button(h.title,()=>openPage(h.title))));$('msg').textContent=hits.length?'Choose a result.':'No free copy found. You can open your own .txt file.'}
-catch(e){$('msg').textContent="Book search couldn't connect."}}
+function chunks(text){const s=text.replace(/-\s*\n\s*/g,'').replace(/\s+/g,' ').match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)||[],out=[];let p='';
+for(const x of s){p+=x;if(p.split(' ').length>=70){out.push(p);p=''}}if(p)out.push(p);return out}
+const say=t=>$('msg').textContent=t;
+async function fromArchive(id,title){say('Loading the book…');try{const m=await(await fetch('https://archive.org/metadata/'+id)).json();
+const f=m.files.find(x=>x.name.endsWith('_djvu.txt'));const r=await fetch(`https://archive.org/cors/${id}/${encodeURIComponent(f.name)}`);if(!r.ok)throw 0;
+if(!load(title,chunks(await r.text())))say('No readable text in this book.')}catch(e){say("Couldn't load the text. Use the PDF link, then open the file here.")}}
+async function search(){const q=$('q').value.replace(/[^\p{L}\p{N} ]/gu,' ').trim();if(!q)return;say('Searching Internet Archive…');
+const query=`(title:(${q}) OR creator:(${q})) AND mediatype:texts AND format:DjVuTXT AND date:[1000-01-01 TO 1930-12-31] AND NOT collection:inlibrary`;
+try{const j=await(await fetch('https://archive.org/advancedsearch.php?'+new URLSearchParams({q:query,'fl[]':'identifier,title,creator','sort[]':'downloads desc',rows:8,output:'json'}))).json(),hits=j.response.docs;
+$('results').replaceChildren(...hits.map(h=>{const d=document.createElement('div'),a=document.createElement('a');d.className='row';a.textContent='Get PDF';a.href='https://archive.org/details/'+h.identifier;a.target='_blank';a.rel='noopener';
+d.append(button(`${h.title}${h.creator?' - '+[h.creator].flat()[0]:''}`,()=>fromArchive(h.identifier,h.title)),a);return d}));
+say(hits.length?'Choose a book.':'No free copy found. Open your own PDF or .txt file.')}catch(e){say("Book search couldn't connect.")}}
 $('find').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
-$('file').onchange=async e=>{const f=e.target.files[0];if(f&&!load(f.name,(await f.text()).replace(/\r/g,'').split(/\n\s*\n/)))$('msg').textContent='No paragraphs found in that file.'};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;say('Reading your file…');try{let text='';
+if(/\.pdf$/i.test(f.name)){const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.7.76/',lib=await import(base+'pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';
+const pdf=await lib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
+for(let n=1;n<=pdf.numPages;n++){const c=await(await pdf.getPage(n)).getTextContent();text+=c.items.map(i=>i.str+(i.hasEOL?'\n':'')).join('')+'\n'}}else text=await f.text();
+if(!load(f.name,chunks(text)))say('No text found. Scanned PDFs with only page images will not work.')}catch(x){say("Couldn't read that file.")}};
 fetch('news.json',{cache:'no-store'}).then(r=>r.json()).then(n=>{news=n;
-n.sections.forEach((s,i)=>$('topic').add(new Option(s.name,i)));
-$('daily').replaceChildren(...n.sections.slice(0,3).map(s=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>{[...$('daily').children].forEach(x=>x.className='');b.className='on';open(s,1)};return b}));
 progress();if(view==='D')tab('D')}).catch(()=>$('msg').textContent="Today's news isn't ready. Run the Daily news workflow in GitHub, then reload.");
 guide();progress();
 </script></body></html>
