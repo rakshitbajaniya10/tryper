@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TRYPER</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Source+Serif+4&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#141b31;--ink:#e8ecf8;--mute:#7c87a8;--line:#28324f;--green:#4ade9b;--gold:#ffc857;--sky:#6cc4ff}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#1d2850,var(--bg) 60%) fixed;color:var(--ink);font:15px/1.5 Sora,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:22px 16px}
+h1{font-size:34px;font-weight:800;letter-spacing:.18em;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
+button.on{background:var(--green);color:#06210f;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stats b{display:block;font-size:34px;font-weight:800}
+#win{height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:text}
+#text{position:relative;margin:0 18px;padding:104px 0;font:22px/52px 'Source Serif 4',serif;color:var(--mute)}
+#hl{position:absolute;left:-18px;right:-18px;height:52px;background:#6cc4ff22;border-left:4px solid var(--green);pointer-events:none}
+#win.miss #hl{background:#ffc85740;border-color:var(--gold)}
+.c{color:var(--green)}.n{color:var(--ink);border-bottom:3px solid var(--gold)}
+textarea{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0}
+.m{color:var(--mute);font-size:13px}a{color:var(--sky)}
+#guide{margin:10px auto;max-width:350px}#guide svg{display:block;width:100%;max-height:42vh}#say{text-align:center;font-weight:600}
+summary{cursor:pointer;margin-top:6px;color:var(--sky)}
+main{max-width:1100px}h1{font-size:28px}.stats div{padding:6px}.stats b{font-size:34px}#win{height:208px}#text{font-size:24px}
+@media(min-width:1000px){main{position:relative;max-width:1300px;padding-right:396px;min-height:300px}#guide{position:absolute;top:16px;right:20px;width:350px;margin:0}#win{height:312px}}
+#chart{display:flex;align-items:flex-end;gap:4px;height:70px;border-bottom:1px solid var(--line)}#chart i{flex:1;max-width:24px;min-height:3px;background:var(--green);border-radius:3px 3px 0 0}
+@media(min-width:1000px){main{min-height:680px}#side{position:absolute;top:16px;right:20px;width:350px}#guide{position:static;width:auto}
+#side .stats{grid-template-columns:1fr;gap:6px}#side .stats div{display:flex;align-items:center;justify-content:space-between;padding:4px 16px}#win{height:416px}}
+.quiz-title{font-size:18px;font-weight:800;margin:20px 0 10px;color:var(--gold)}
+.qc{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--sky);border-radius:16px;padding:16px;margin-bottom:14px}
+.qc h3{font-size:16px;margin:0 0 12px;line-height:1.5}.qc h3 small{display:block;color:var(--sky);font-size:12px;margin-bottom:4px}
+.qc button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-top:8px;background:#0f1630;transition:.15s}
+.qc button b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line)}
+.qc button:enabled:hover{border-color:var(--sky);background:#1b2750}
+.qc button.right{border-color:var(--green);background:#4ade9b26}.qc button.right b{background:var(--green);color:#06210f}
+.qc button.wrong{border-color:var(--gold);background:#ffc85726}.qc button.wrong b{background:var(--gold);color:#2b1d00}
+.qc p{margin:12px 0 0;font-weight:600}
+</style></head><body><main>
+<h1>TRYPER</h1>
+<aside id="side">
+<figure id="guide"><svg id="kb" viewBox="-5 -5 380 218" role="img" aria-label="Two hands on a keyboard showing which finger presses the next key"></svg><figcaption id="say"></figcaption></figure>
+<div class="stats"><div style="color:var(--gold)"><b id="wpm">0</b>words a minute</div><div style="color:var(--sky)"><b id="acc">100%</b>accuracy</div><div style="color:var(--green)"><b id="pct">0%</b>completed</div></div>
+<p class="m">Recent speeds</p><div id="chart"></div>
+<p id="prog" class="m"></p>
+</aside>
+<details id="menu" open><summary>Show or hide options</summary>
+<div class="row"><button id="tabD">Daily practice</button><button id="tabO">Select News</button><button id="tabB">Books</button></div>
+<div class="row" id="daily"></div>
+<div class="row" id="own" hidden><select id="topic" aria-label="Section"></select><select id="len" aria-label="Length"><option value="1">About 100 words</option><option value="2">About 200 words</option><option value="3">About 300 words</option></select></div>
+<div id="books" hidden><div class="row"><input id="q" placeholder="Book or author" aria-label="Search books"><button id="find">Search</button><label class="m">or open your own .txt book <input type="file" id="file" accept=".txt"></label></div><div class="row" id="results"></div><div class="row" id="pager" hidden><button id="prev">Previous paragraph</button><button id="next">Next paragraph</button></div></div>
+</details>
+<p id="msg" class="m" role="status">Loading today's news…</p>
+<article id="story" hidden>
+<div id="win"><div id="text"></div></div>
+<textarea id="in" aria-label="Type the passage here" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<p class="m">Scroll to read ahead. Tap the passage to type. <span id="src"></span> Summaries are AI-written from headlines, so verify facts.</p>
+<div id="quiz"></div></article>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const COL=['#f78fb3','#ffc857','#4ade9b','#6cc4ff','#c9b8a8','#c9b8a8','#c4a5ff','#4ade9b','#ffc857','#f78fb3'];
+const NAMES=['left little finger','left ring finger','left middle finger','left index finger','left thumb','right thumb','right index finger','right middle finger','right ring finger','right little finger'];
+const KEYS={};let KB='';
+function key(k,x,y,w,f){KB+=`<rect x="${x}" y="${y}" width="${w}" height="27" rx="5" fill="${COL[f]}"/><text x="${x+w/2}" y="${y+18}">${k}</text>`;KEYS[k]={x:x+w/2,y:y+14,f}}
+['1234567890-',"QWERTYUIOP","ASDFGHJKL;'",'ZXCVBNM,./'].forEach((row,r)=>[...row].forEach((k,c)=>key(k,[0,14,22,36][r]+c*30,r*30,27,c<4?c:c===4?3:c<7?6:Math.min(c,9))));
+key('Shift',0,90,33,0);key('Shift ',336,90,34,9);
+KB+='<rect x="96" y="120" width="180" height="27" rx="5" fill="#c9b8a8"/>';
+const TIP=[[36,76],[66,70],[96,66],[126,74],[150,134],[192,134],[216,74],[246,66],[276,70],[306,76]];
+function hand(right,act,to,label){const loc=([x,y])=>[right?342-x:x,y],id=i=>right?9-i:i;
+const home=[0,1,2,3,4].map(i=>loc(TIP[id(i)]));let ai=[0,1,2,3,4].find(i=>act.includes(id(i))),d=[0,0];
+const goal=ai===undefined?null:loc(to[id(ai)]);if(goal&&ai<4)d=[(goal[0]-home[ai][0])*.25,(goal[1]-home[ai][1])*.25];
+const mv=(p,f)=>[p[0]+d[0]*f,p[1]+d[1]*f],tips=home.map((p,i)=>i===ai?goal:mv(p,.45));
+const W=[[30,140],[52,117],[81,110],[110,113],[134,146],[134,178]].map(p=>mv(p,.5)),f=p=>p[0].toFixed(1)+' '+p[1].toFixed(1),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const side=tips.map((t,i)=>{const base=mix(W[i],W[i+1],.5),l=Math.hypot(t[0]-base[0],t[1]-base[1])||1,u=[(t[0]-base[0])/l,(t[1]-base[1])/l],n=[-u[1],u[0]],r=i===4?12:i===0?9:10.5;
+const L=[t[0]-n[0]*r,t[1]-n[1]*r],R=[t[0]+n[0]*r,t[1]+n[1]*r],k=q=>[q[0]+u[0]*r*1.33,q[1]+u[1]*r*1.33];return{L,R,cap:`C${f(k(L))} ${f(k(R))} ${f(R)}`}});
+let p=`M${f(mv([62,207],.3))}C${f(mv([60,186],.4))} ${f(mv([34,172],.5))} ${f(W[0])}`;
+side.forEach((s,i)=>{p+=`Q${f(mix(mix(W[i],s.L,.5),mix(W[i],W[i+1],.5),-.12))} ${f(s.L)}${s.cap}`;
+p+=i<4?`L${f(mix(W[i+1],s.R,.12))}Q${f([W[i+1][0],W[i+1][1]+5])} ${f(mix(W[i+1],side[i+1].L,.12))}`:`Q${f(mix(s.R,W[5],.4).map((v,j)=>v+(j?0:5)))} ${f(W[5])}`});
+p+=`C${f(mv([122,186],.45))} ${f(mv([112,190],.4))} ${f(mv([112,207],.3))}`;
+p=p.replace(/Q([\d.\-]+ [\d.\-]+) ([\d.\-]+ [\d.\-]+)C/g,'Q$1 $2C');
+let s=`<path d="${p}"${right?' transform="translate(342,0) scale(-1,1)"':''} fill="#f0bd8b" fill-opacity=".94" stroke="#4a2c17" stroke-width="1.6" stroke-linejoin="round"/>`;
+tips.forEach((t,i)=>{const on=i===ai;if(i===4&&!on)return;const x=right?342-t[0]:t[0],y=t[1],home='ASDFJKL;'[right?7-i:i];
+s+=`<circle cx="${x}" cy="${y}" r="${on?10:7}" fill="${COL[id(i)]}" stroke="${on?'#fff':'#0b1020'}" stroke-width="${on?3:1}"/>`;
+if(i<4)s+=`<text x="${x}" y="${y+3.2}" font-size="9" font-weight="700" text-anchor="middle" fill="#0b1020">${on?(y>100&&(x<30||x>340)?'\u21e7':label):home}</text>`});return s}
+function guideSVG(ch){const to=TIP.map(p=>p),act=[];let say='Rest your fingers on A S D F and J K L ;';
+const sym={'!':'1','@':'2','#':'3','$':'4','%':'5','^':'6','&':'7','*':'8','(':'9',')':'0','_':'-',':':';','"':"'",'<':',','>':'.','?':'/'};
+if(ch===' '){act.push(5);to[5]=[186,134];say='Space: right thumb'}
+else if(ch){const k=KEYS[sym[ch]||ch.toUpperCase()];if(k){act.push(k.f);to[k.f]=[k.x,k.y];say=`${ch} : ${NAMES[k.f]}`;
+if(sym[ch]||/[A-Z]/.test(ch)){const sh=k.f<4?9:0,s=KEYS[sh?'Shift ':'Shift'];act.push(sh);to[sh]=[s.x,s.y];say+=' + Shift'}}else say='Type '+ch}
+const L=(ch||'').toUpperCase();return{say,svg:`<g font-size="12" font-weight="700" text-anchor="middle" fill="#0b1020">${KB}</g>`+hand(false,act,to,L)+hand(true,act,to,L)}}
+function guide(ch){const r=guideSVG(ch);$('kb').innerHTML=r.svg;$('say').textContent=r.say}
+
+let news,cur,spans,hl,pos,keys,good,start,timer,runs=[];
+try{runs=JSON.parse(localStorage.getItem('tryper'))||[]}catch(e){}
+const clean=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/₹\s?/g,'Rs ').replace(/\s+/g,' ').replace(/[^\x20-\x7E]/g,'').trim();
+function progress(){const top=Math.max(1,...runs.map(x=>x.w));$('chart').replaceChildren(...runs.slice(-12).map(x=>{const i=document.createElement('i');i.style.height=x.w/top*100+'%';i.title=x.w+' wpm';return i}));$('prog').textContent=runs.length?`Rounds: ${runs.length}. Best: ${Math.max(...runs.map(x=>x.w))} wpm. Recent: ${runs.slice(-6).map(x=>x.w+' wpm / '+x.a+'%').join(', ')}.`:''}
+function open(sec,parts){const text=clean(sec.paragraphs.slice(0,parts).join(' '));cur={text,quiz:sec.quiz||[]};clearInterval(timer);pos=keys=good=start=0;
+spans=[...text].map(c=>{const e=document.createElement('span');e.textContent=c;return e});hl=document.createElement('div');hl.id='hl';
+$('text').replaceChildren(hl,...spans);spans[0].className='n';$('in').value='';$('quiz').replaceChildren();$('story').hidden=false;$('msg').textContent=sec.label||`${sec.name}, ${news.date}`;
+$('src').replaceChildren(sec.links.length?'Sources: ':'',...sec.links.flatMap((u,i)=>{const a=document.createElement('a');a.href=/^https?:/.test(u)?u:'#';a.textContent=i+1;a.target='_blank';return[a,' ']}));
+stats();follow()}
+function follow(){const e=spans[Math.min(pos,spans.length-1)],line=Math.floor((e.offsetTop-104)/52);hl.style.top=104+line*52+'px';$('win').scrollTop=line*52;guide(cur.text[pos])}
+function stats(){const min=(Date.now()-start)/60000,w=start&&min>0.02?Math.round(pos/5/min):0,a=keys?Math.floor(good/keys*100):100;
+$('wpm').textContent=w;$('acc').textContent=a+'%';$('pct').textContent=Math.floor(pos/spans.length*100)+'%';return{w,a}}
+$('in').addEventListener('input',()=>{const t=cur.text;if(pos>=t.length)return;const v=$('in').value.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+for(let i=pos;i<v.length&&pos<t.length;i++){keys++;if(v[i]!==t[pos]){$('win').classList.add('miss');break}
+$('menu').open=false;good++;$('win').classList.remove('miss');if(!start){start=Date.now();timer=setInterval(stats,500)}spans[pos].className='c';pos++;if(spans[pos])spans[pos].className='n'}
+$('in').value=t.slice(0,pos);follow();const s=stats();
+if(pos===t.length){clearInterval(timer);runs=[...runs,s].slice(-50);try{localStorage.setItem('tryper',JSON.stringify(runs))}catch(e){}progress();if(view==='B'&&book.at<book.parts.length-1){const done=cur;setTimeout(()=>{if(view==='B'&&cur===done)step(1)},800)}else{$('in').blur();ask()}}});
+$('in').addEventListener('paste',e=>e.preventDefault());
+$('win').onclick=()=>{$('in').focus({preventScroll:true});follow()};
+function ask(){if(!cur.quiz.length)return;const el=(t,text,c)=>{const e=document.createElement(t);if(text)e.textContent=text;if(c)e.className=c;return e};
+let score=0,left=cur.quiz.length;const total=el('p','','quiz-title');
+$('quiz').replaceChildren(el('div','Quick recall','quiz-title'),...cur.quiz.map((q,n)=>{const card=el('div','','qc'),h=el('h3'),out=el('p');out.setAttribute('role','status');
+h.append(el('small',`Question ${n+1} of ${cur.quiz.length}`),q.q);
+const opts=q.options.map((x,i)=>{const b=el('button');b.append(el('b','ABCD'[i]),el('span',x));b.onclick=()=>{const ok=i===q.answer;opts.forEach(o=>o.disabled=true);opts[q.answer].className='right';if(!ok)b.className='wrong';else score++;
+out.textContent=ok?'✓ Correct':'Not quite. The correct answer is marked in green.';out.style.color=ok?'var(--green)':'var(--gold)';if(!--left)total.textContent=`You remembered ${score} of ${cur.quiz.length}`};return b});
+card.append(h,...opts,out);return card}),total);$('quiz').scrollIntoView({behavior:'smooth',block:'nearest'})}
+let view='D',book=null;
+function tab(v){$('menu').open=true;view=v;clearInterval(timer);$('story').hidden=true;$('msg').textContent='';
+$('daily').hidden=v!=='D';$('own').hidden=v!=='O';$('books').hidden=v!=='B';['D','O','B'].forEach(k=>$('tab'+k).className=k===v?'on':'');
+if(v==='B'){if(book)para();return}if(!news){$('msg').textContent="Today's news isn't ready.";return}
+if(v==='O')pick();else $('daily').firstChild.click()}
+const pick=()=>open(news.sections[$('topic').value],+$('len').value);
+$('tabD').onclick=()=>tab('D');$('tabO').onclick=()=>tab('O');$('tabB').onclick=()=>tab('B');$('topic').onchange=$('len').onchange=pick;
+const wiki=async p=>(await fetch('https://en.wikisource.org/w/api.php?format=json&origin=*&'+new URLSearchParams(p))).json();
+const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b};
+function load(title,list){const parts=list.map(clean).filter(p=>p.length>60);if(!parts.length)return false;
+let at=0;try{at=+localStorage.getItem('tryper-book:'+title)||0}catch(e){}book={title,parts,at:Math.min(at,parts.length-1)};para();return true}
+function para(){$('pager').hidden=false;try{localStorage.setItem('tryper-book:'+book.title,book.at)}catch(e){}
+open({paragraphs:[book.parts[book.at]],links:[],label:`${book.title}, paragraph ${book.at+1} of ${book.parts.length}`},1)}
+const step=d=>{if(!book)return;book.at=Math.max(0,Math.min(book.parts.length-1,book.at+d));para()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+async function openPage(title){$('msg').textContent='Loading…';try{const j=await wiki({action:'parse',page:title,prop:'text',redirects:1});
+const doc=new DOMParser().parseFromString(j.parse.text['*'],'text/html');doc.querySelectorAll('sup,style,.pagenum,.ws-noexport,table').forEach(e=>e.remove());
+const chapters=[...new Set([...doc.querySelectorAll('a[title]')].map(a=>a.title).filter(t=>t.startsWith(j.parse.title+'/')&&!t.includes('#')))];
+$('results').replaceChildren(...chapters.map(t=>button(t.slice(j.parse.title.length+1),()=>openPage(t))));
+if(!load(j.parse.title,[...doc.querySelectorAll('p')].map(p=>p.textContent)))$('msg').textContent=chapters.length?'Choose a chapter.':'No readable text on this page. Try another result.'}
+catch(e){$('msg').textContent="Couldn't load that page. Check your connection and try again."}}
+async function search(){const q=$('q').value.trim();if(!q)return;$('msg').textContent='Searching…';
+try{const j=await wiki({action:'query',list:'search',srsearch:q,srlimit:8});const hits=j.query.search;
+$('results').replaceChildren(...hits.map(h=>button(h.title,()=>openPage(h.title))));$('msg').textContent=hits.length?'Choose a result.':'No free copy found. You can open your own .txt file.'}
+catch(e){$('msg').textContent="Book search couldn't connect."}}
+$('find').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
+$('file').onchange=async e=>{const f=e.target.files[0];if(f&&!load(f.name,(await f.text()).replace(/\r/g,'').split(/\n\s*\n/)))$('msg').textContent='No paragraphs found in that file.'};
+fetch('news.json',{cache:'no-store'}).then(r=>r.json()).then(n=>{news=n;
+n.sections.forEach((s,i)=>$('topic').add(new Option(s.name,i)));
+$('daily').replaceChildren(...n.sections.slice(0,3).map(s=>{const b=document.createElement('button');b.textContent=s.name;b.onclick=()=>{[...$('daily').children].forEach(x=>x.className='');b.className='on';open(s,1)};return b}));
+progress();if(view==='D')tab('D')}).catch(()=>$('msg').textContent="Today's news isn't ready. Run the Daily news workflow in GitHub, then reload.");
+guide();progress();
+</script></body></html>
