@@ -117,15 +117,17 @@ const button=(label,fn,on)=>{const b=document.createElement('button');b.textCont
 function story(){const s=queue[qi];open({label:`${qi+1} of ${queue.length}: ${s.headline}`,paragraphs:s.paragraphs,links:s.link?[s.link]:[],quiz:[s.quiz]},words);$('menu').open=false;$('in').focus({preventScroll:true})}
 function begin(items,i,w){queue=items;qi=i;words=w;story()}
 function choose(){if(!news)return;const t=news.topics.find(x=>x.name===topic);
-$('chips').replaceChildren(...news.topics.map(x=>button(x.name,()=>{topic=x.name;limit=0;$('story').hidden=true;choose()},x.name===topic)));
+const sel=document.createElement('select');sel.setAttribute('aria-label','Topic');sel.add(new Option('Choose a topic',''));news.topics.forEach(x=>sel.add(new Option(x.name,x.name)));sel.value=topic||'';
+sel.onchange=()=>{topic=sel.value;limit=0;$('story').hidden=true;choose()};$('chips').replaceChildren(sel);
 $('limits').replaceChildren(...(t?['Word limit:',...[1,2,3].map(n=>button(n*100+' words',()=>{limit=n;$('story').hidden=true;choose()},n===limit))]:['Step 1: choose a topic.']));
 $('list').replaceChildren(...(t&&limit?t.stories.map((s,i)=>button(`${i+1}. ${s.headline}`,()=>begin(t.stories,i,limit))):[]))}
-function daily(){const three=['India','Markets','Geopolitics'].map(n=>news.topics.find(t=>t.name===n)).filter(Boolean).map(t=>t.stories[0]);
+function daily(){const first=['India','Markets','Geopolitics'].map(n=>news.topics.find(t=>t.name===n)?.stories[0]).filter(Boolean);
+const three=[...new Set([...first,...news.topics.flatMap(t=>t.stories)])].slice(0,3);
 $('daily').replaceChildren(...three.map((s,i)=>button(s.headline,()=>begin(three,i,1))))}
 function tab(v){view=v;clearInterval(timer);$('menu').open=true;$('story').hidden=true;$('msg').textContent='';
 $('daily').hidden=v!=='D';$('own').hidden=v!=='O';$('books').hidden=v!=='B';['D','O','B'].forEach(k=>$('tab'+k).className=k===v?'on':'');
 if(v==='B'){if(book)para();return}if(!news){$('msg').textContent="Today's news isn't ready.";return}
-if(v==='O')choose();else{daily();$('daily').firstChild.click()}}
+if(v==='O')choose();else{daily();$('daily').firstChild?.click()}}
 $('tabD').onclick=()=>tab('D');$('tabO').onclick=()=>tab('O');$('tabB').onclick=()=>tab('B');
 function ask(){const q=cur.quiz[0];if(!q)return;const el=(t,text,c)=>{const e=document.createElement(t);if(text)e.textContent=text;if(c)e.className=c;return e};
 const card=el('div','','qc'),out=el('p'),asked=cur;out.setAttribute('role','status');
